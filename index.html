@@ -1,3 +1,4 @@
+HTML
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -13,7 +14,7 @@ main{max-width:760px;margin:0 auto}.brand{font-weight:900;letter-spacing:.12em;c
 </head>
 <body>
 <main>
-  <div class="brand">ENGLISH DUEL / V2.3 — OXFORD B1</div>
+  <div class="brand">ENGLISH DUEL / V2.5 — OXFORD B1</div>
   <header class="hero"><h1>Kelime Kapışması</h1><p>Aynı kelimeler. Aynı süre. İlk doğru cevap kazanır.</p></header>
 
   <section id="setup" class="card">
@@ -916,7 +917,7 @@ const normalize = s => String(s || "")
   .trim()
   .replace(/\s+/g, " ");
 
-const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({"&":"&","<":"<",">":">",'"':""","'":"'"}[c]));
+const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":">",'"':"&quot;","'":"&#39;"}[c]));
 const serverNow = () => Date.now() + serverTimeOffset;
 
 function withTimeout(promise, ms, label) {
@@ -937,7 +938,7 @@ function pickRandomQuestions(pool, count) {
 
 async function initFirebase() {
   if (typeof firebase === "undefined") {
-    throw new Error("Firebase SDK yüklenemedi. İnternet bağlantısını veya tarayıcı engelleyicisini kontrol et.");
+    throw new Error("Firebase SDK yüklenemedi. Reklam engelleyici veya internet bağlantısını kontrol et.");
   }
   if (!firebase.apps.length) {
     firebase.initializeApp(firebaseConfig);
@@ -957,7 +958,7 @@ async function initFirebase() {
 
 async function fetchWordPool() {
   try {
-    const snap = await withTimeout(db.ref("wordPool").once("value"), 3500, "Kelime havuzu");
+    const snap = await withTimeout(db.ref("wordPool").once("value"), 4000, "Kelime havuzu");
     const val = snap.val();
     if (Array.isArray(val) && val.length >= QUESTIONS_PER_GAME) return val;
     if (val && typeof val === "object") {
@@ -1134,7 +1135,7 @@ async function handleCreateRoom() {
   msg("setupMsg", "Firebase bağlantısı kuruluyor…");
   try {
     await initFirebase();
-    msg("setupMsg", "Kelimeler seçiliyor ve oda açılıyor…");
+    msg("setupMsg", "Kelimeler hazırlanıyor ve oda açılıyor…");
     const pool = await fetchWordPool();
     const selectedQuestions = pickRandomQuestions(pool, QUESTIONS_PER_GAME);
     const name = $("playerName").value.trim() || "Oyuncu 1";
@@ -1150,7 +1151,7 @@ async function handleCreateRoom() {
     enterRoom(code, true);
   } catch (e) {
     $("createBtn").disabled = false;
-    msg("setupMsg", "Hata: " + e.message, true);
+    msg("setupMsg", "Hata: " + e.message + " (Firebase Auth > Anonymous açık ve Database kuralları yazmaya izinli olmalı.)", true);
   }
 }
 
@@ -1258,11 +1259,7 @@ $("nextBtn").addEventListener("click", advanceRound);
 $("copyBtn").addEventListener("click", () => navigator.clipboard?.writeText(roomId).then(() => msg("lobbyMsg", "Oda kodu kopyalandı!")).catch(() => msg("lobbyMsg", "Oda kodu: " + roomId)));
 $("leaveBtn").addEventListener("click", () => location.reload());
 $("newGameBtn").addEventListener("click", () => location.reload());
-
-// Sayfa açılır açılmaz Firebase bağlantısını sessizce dene
-initFirebase().catch(err => {
-  msg("setupMsg", "Başlangıç bağlantısı uyarısı: " + err.message, true);
-});
 </script>
 </body>
 </html>
+
