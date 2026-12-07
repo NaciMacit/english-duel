@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>English Duel — Online Kelime Kapışması</title>
+<style>
+:root{--bg:#0b1020;--panel:#151d33;--panel2:#202b46;--text:#f4f7ff;--muted:#aab5d0;--accent:#7c9cff;--green:#4ade80;--red:#fb7185;--gold:#fbbf24}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#1b2b50 0,#0b1020 55%);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh;padding:22px}
+main{max-width:760px;margin:0 auto}.brand{font-weight:900;letter-spacing:.12em;color:#b9c9ff;font-size:.8rem}.hero{text-align:center;margin:22px 0 26px}.hero h1{font-size:clamp(2rem,7vw,3.4rem);margin:6px 0}.hero p,.muted{color:var(--muted)}.card{background:rgba(21,29,51,.94);border:1px solid #344365;border-radius:22px;padding:22px;margin:14px 0;box-shadow:0 15px 45px #0003}.row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1;min-width:130px}label{display:block;color:var(--muted);font-size:.86rem;margin:0 0 7px}input{width:100%;padding:14px;border-radius:12px;border:1px solid #465575;background:#0d1529;color:white;font-size:1rem;outline:none}input:focus{border-color:var(--accent)}button{border:0;border-radius:12px;padding:13px 17px;background:var(--accent);color:#091127;font-weight:800;font-size:.96rem;cursor:pointer}button.secondary{background:#2b3858;color:white}button:disabled{opacity:.4;cursor:not-allowed}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.actions button{flex:1}.hidden{display:none!important}.notice{padding:12px 14px;border-radius:12px;background:#263452;color:#dce6ff;margin-top:12px;word-break:break-word}.error{background:#492738;color:#ffd5de}.players{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;text-align:center}.player{background:var(--panel2);border-radius:15px;padding:14px}.player strong{display:block;overflow-wrap:anywhere}.score{font-size:1.8rem;font-weight:900;color:var(--green)}.vs{font-weight:900;color:var(--muted)}.topline{display:flex;justify-content:space-between;align-items:center;gap:12px}.pill{background:#2b3858;border-radius:999px;padding:7px 11px;font-size:.8rem;color:#dbe5ff}.timer{font-size:1.7rem;font-weight:900;color:var(--gold);font-variant-numeric:tabular-nums}.wordbox{text-align:center;padding:28px 15px;background:linear-gradient(145deg,#26385f,#18233d);border-radius:18px;margin:18px 0}.wordbox h2{font-size:clamp(2rem,8vw,3rem);margin:4px 0 8px}.wordbox p{color:#c4d0ec;margin:0}.feedback{min-height:26px;margin-top:12px;font-weight:700}.good{color:var(--green)}.bad{color:var(--red)}.roundresult{padding:10px 12px;border-radius:12px;background:#202b46;margin:8px 0;color:#dce6ff}.footer{font-size:.8rem;color:var(--muted);line-height:1.5;margin:22px 4px}.small{font-size:.85rem}.code{font-weight:900;letter-spacing:.16em;font-size:1.5rem;color:var(--gold)}
+@media(max-width:480px){body{padding:14px}.card{padding:17px}.players{gap:6px}.player{padding:10px}.score{font-size:1.45rem}}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">ENGLISH DUEL / V2.2</div>
+  <header class="hero"><h1>Kelime Kapışması</h1><p>Aynı kelimeler. Aynı süre. İlk doğru cevap kazanır.</p></header>
+
+  <section id="setup" class="card">
+    <h2>Oyuna katıl</h2>
+    <div class="row">
+      <div><label for="playerName">Oyuncu adın</label><input id="playerName" maxlength="18" placeholder="Örn. Alex"></div>
+      <div><label for="roomCode">Oda kodu (katılacaksan)</label><input id="roomCode" maxlength="6" placeholder="Örn. K7M2Q" style="text-transform:uppercase"></div>
+    </div>
+    <div class="actions">
+      <button id="createBtn" type="button">Oda oluştur</button>
+      <button id="joinBtn" type="button" class="secondary">Odaya katıl</button>
+    </div>
+    <div id="setupMsg" class="notice">Biriniz oda oluşturup kodu arkadaşına gönderecek. Diğeriniz aynı kodla katılacak.</div>
+  </section>
+
+  <section id="lobby" class="card hidden">
+    <div class="topline"><div><div class="muted small">ODA KODU</div><div id="displayCode" class="code"></div></div><button id="copyBtn" type="button" class="secondary">Kodu kopyala</button></div>
+    <p class="muted">Arkadaşına bu kodu gönder. İkinci oyuncu katılınca oda sahibi oyunu başlatabilir.</p>
+    <div class="players" id="lobbyPlayers"></div>
+    <div class="actions"><button id="startBtn" type="button" disabled>Oyunu başlat</button><button id="leaveBtn" type="button" class="secondary">Çıkış</button></div>
+    <div id="lobbyMsg" class="notice">İkinci oyuncu bekleniyor…</div>
+  </section>
+
+  <section id="game" class="card hidden">
+    <div class="topline"><span id="roundPill" class="pill">SORU 1 / 10</span><span id="timer" class="timer">00:20</span></div>
+    <div class="players" id="gamePlayers" style="margin-top:15px"></div>
+    <div class="wordbox"><p>Bu kelimenin Türkçe karşılığını yaz</p><h2 id="word">—</h2><p class="small">İlk doğru cevap 100, ikinci doğru cevap 50 puan. Süre bitene kadar sınırsız deneme!</p></div>
+    <form id="answerForm">
+      <label for="answer">Cevabın</label>
+      <input id="answer" autocomplete="off" placeholder="Türkçe karşılığını yaz…" maxlength="80">
+      <div class="actions"><button id="sendBtn" type="submit">Cevabı gönder</button></div>
+    </form>
+    <div id="feedback" class="feedback"></div>
+    <div id="roundStatus" class="notice">Cevaplar bekleniyor…</div>
+    <div class="actions"><button id="nextBtn" type="button" class="secondary hidden">Sonraki soru</button></div>
+  </section>
+
+  <section id="finished" class="card hidden">
+    <h2>Kapışma bitti! 🏆</h2><div id="finalScores"></div>
+    <div class="actions"><button id="newGameBtn" type="button">Yeni oda kur</button></div>
+  </section>
+  <p class="footer">Her oyunda havuzdan rastgele 10 kelime seçilir. Türkçe karakter duyarlılığı kapalıdır (örn. <em>bunaltıcı = bunaltici</em>) ve eş anlamlı cevaplar kabul edilir.</p>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyB6Vqb_yG9kI-W-59YDgKbV3m0q-5-xJv4",
+  authDomain: "english-2b738.firebaseapp.com",
+  databaseURL: "https://english-2b738-default-rtdb.firebaseio.com",
+  projectId: "english-2b738",
+  storageBucket: "english-2b738.firebasestorage.app",
+  messagingSenderId: "874987928544",
+  appId: "1:874987928544:web:7d0e6b40aa23b0c480c985"
+};
+
+const FALLBACK_POOL = [
+  {word:"Overwhelming", answers:["ezici","bunaltıcı","çok fazla","ağır basan","yıpratıcı","insanı ezen","başa çıkılması zor"]},
+  {word:"Reluctant", answers:["isteksiz","gönülsüz","çekimser","tereddütlü"]},
+  {word:"Nevertheless", answers:["bununla birlikte","yine de","her şeye rağmen","buna rağmen","ama yine de"]},
+  {word:"Bedridden", answers:["yatalak","yatağa bağımlı","yatağa düşmüş"]},
+  {word:"Acquire", answers:["edinmek","kazanmak","elde etmek","öğrenmek","sahip olmak"]},
+  {word:"Threaten", answers:["tehdit etmek","tehdit oluşturmak","gözdağı vermek"]},
+  {word:"Remarkable", answers:["dikkate değer","olağanüstü","kayda değer","şaşırtıcı","göze çarpan"]},
+  {word:"Insufficient", answers:["yetersiz","eksik","kifayetsiz","az"]},
+  {word:"Perceive", answers:["algılamak","fark etmek","idrak etmek","anlamak","sezmek"]},
+  {word:"Exhausted", answers:["tükenmiş","bitkin","çok yorgun","yorgun","yorulmuş","bitap"]}
+];
+
+const ROUND_SECONDS = 20;
+const QUESTIONS_PER_GAME = 10;
+
+let db = null, auth = null, uid = null, roomId = null, roomRef = null;
+let isHost = false, roomData = null;
+let timerInterval = null, hostAdvanceTimeout = null, scheduledRound = -1;
+let localRound = -1, serverTimeOffset = 0, firebaseReady = false;
+
+const $ = id => document.getElementById(id);
+const show = id => $(id).classList.remove("hidden");
+const hide = id => $(id).classList.add("hidden");
+const msg = (id, text, error = false) => {
+  const el = $(id);
+  if (!el) return;
+  el.textContent = text;
+  el.classList.toggle("error", !!error);
+};
+
+window.addEventListener("error", ev => {
+  msg("setupMsg", "Sayfa hatası: " + (ev.message || "Bilinmeyen hata"), true);
+});
+window.addEventListener("unhandledrejection", ev => {
+  const reason = ev.reason?.message || String(ev.reason || "Bağlantı hatası");
+  msg("setupMsg", "İşlem hatası: " + reason, true);
+});
+
+const normalize = s => String(s || "")
+  .toLocaleLowerCase("tr-TR")
+  .replace(/ı/g, "i")
+  .replace(/ğ/g, "g")
+  .replace(/ü/g, "u")
+  .replace(/ş/g, "s")
+  .replace(/ö/g, "o")
+  .replace(/ç/g, "c")
+  .normalize("NFD")
+  .replace(/[\u0300-\u036f]/g, "")
+  .replace(/[.,!?;:'"()\-]/g, "")
+  .trim()
+  .replace(/\s+/g, " ");
+
+const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const serverNow = () => Date.now() + serverTimeOffset;
+
+function withTimeout(promise, ms, label) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error(label + " zaman aşımına uğradı.")), ms))
+  ]);
+}
+
+function pickRandomQuestions(pool, count) {
+  const arr = [...pool];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr.slice(0, Math.min(count, arr.length));
+}
+
+async function initFirebase() {
+  if (typeof firebase === "undefined") {
+    throw new Error("Firebase SDK yüklenemedi. Reklam engelleyici veya internet bağlantısını kontrol et.");
+  }
+  if (!firebase.apps.length) {
+    firebase.initializeApp(firebaseConfig);
+  }
+  auth = firebase.auth();
+  db = firebase.database();
+
+  if (!firebaseReady) {
+    db.ref(".info/serverTimeOffset").on("value", snap => {
+      serverTimeOffset = snap.val() || 0;
+    });
+    const cred = await withTimeout(auth.signInAnonymously(), 10000, "Anonim giriş");
+    uid = cred.user.uid;
+    firebaseReady = true;
+  }
+}
+
+async function fetchWordPool() {
+  try {
+    const snap = await withTimeout(db.ref("wordPool").once("value"), 4000, "Kelime havuzu");
+    const val = snap.val();
+    if (Array.isArray(val) && val.length >= QUESTIONS_PER_GAME) return val;
+    if (val && typeof val === "object") {
+      const list = Object.values(val);
+      if (list.length >= QUESTIONS_PER_GAME) return list;
+    }
+  } catch (_) {}
+  return FALLBACK_POOL;
+}
+
+function makeCode() { return Math.random().toString(36).slice(2, 7).toUpperCase(); }
+function currentPlayers() { return roomData?.players || {}; }
+
+function scoreFor(id) {
+  let score = 0;
+  const rounds = roomData?.rounds || {};
+  Object.values(rounds).forEach(r => {
+    if (r?.winner?.uid === id) score += 100;
+    if (r?.second?.uid === id) score += 50;
+  });
+  return score;
+}
+
+function playerList() {
+  return Object.entries(currentPlayers()).map(([id, p]) => ({ id, ...p, score: scoreFor(id) }));
+}
+
+function playerMarkup() {
+  const ps = playerList();
+  const a = ps[0], b = ps[1];
+  const one = p => `<div class="player"><strong>${p ? escapeHtml(p.name) : "Oyuncu bekleniyor"}</strong><div class="score">${p ? p.score : 0}</div><span class="muted small">puan</span></div>`;
+  return `${one(a)}<div class="vs">VS</div>${one(b)}`;
+}
+
+function enterRoom(code, host) {
+  roomId = code;
+  isHost = host;
+  roomRef = db.ref("rooms/" + roomId);
+  show("lobby"); hide("setup"); hide("game"); hide("finished");
+  $("displayCode").textContent = roomId;
+
+  roomRef.off("value");
+  roomRef.on("value", snap => {
+    roomData = snap.val();
+    if (!roomData) {
+      msg("lobbyMsg", "Oda bulunamadı veya silinmiş.", true);
+      return;
+    }
+    $("lobbyPlayers").innerHTML = playerMarkup();
+    $("gamePlayers").innerHTML = playerMarkup();
+    $("startBtn").disabled = !(isHost && Object.keys(currentPlayers()).length === 2 && roomData.status === "waiting");
+
+    if (roomData.status === "waiting") {
+      show("lobby"); hide("game"); hide("finished");
+      msg("lobbyMsg", Object.keys(currentPlayers()).length === 2 ? "İki oyuncu da hazır. Oyun başlayabilir!" : "İkinci oyuncu bekleniyor…");
+    } else if (roomData.status === "playing") {
+      hide("lobby"); show("game"); hide("finished");
+      renderGame();
+    } else if (roomData.status === "finished") {
+      hide("lobby"); hide("game"); show("finished");
+      renderFinal();
+    }
+  }, err => {
+    msg("lobbyMsg", "Veritabanı okuma hatası: " + err.message, true);
+  });
+
+  startTimerLoop();
+}
+
+function getActiveQuestions() {
+  return Array.isArray(roomData?.questions) && roomData.questions.length ? roomData.questions : FALLBACK_POOL;
+}
+
+function renderGame() {
+  if (!roomData) return;
+  const questions = getActiveQuestions();
+  const i = roomData.currentIndex || 0;
+  if (i >= questions.length) return;
+
+  $("roundPill").textContent = `SORU ${i + 1} / ${questions.length}`;
+  $("word").textContent = questions[i].word;
+  $("gamePlayers").innerHTML = playerMarkup();
+
+  const round = roomData.rounds?.[i] || {};
+  const meAnsweredCorrectly = round.winner?.uid === uid || round.second?.uid === uid;
+  const startedAt = round.startedAt || serverNow();
+  const expired = serverNow() > startedAt + ROUND_SECONDS * 1000;
+
+  if (localRound !== i) {
+    localRound = i;
+    $("answer").value = "";
+    $("feedback").textContent = "";
+    $("feedback").className = "feedback";
+    $("answer").disabled = false;
+    $("sendBtn").disabled = false;
+    setTimeout(() => $("answer").focus(), 50);
+  }
+
+  if (meAnsweredCorrectly || expired) {
+    $("answer").disabled = true;
+    $("sendBtn").disabled = true;
+  } else {
+    $("answer").disabled = false;
+    $("sendBtn").disabled = false;
+  }
+
+  let status = "Cevaplar bekleniyor…";
+  if (round.winner) status = `İlk doğru cevap: ${round.winner.name} (+100)`;
+  if (round.second) status += ` · İkinci: ${round.second.name} (+50)`;
+  msg("roundStatus", status);
+
+  const bothAnswered = !!round.winner && !!round.second;
+  $("nextBtn").classList.toggle("hidden", !(isHost && (bothAnswered || expired)));
+
+  if (isHost && round.startedAt && scheduledRound !== i) {
+    scheduledRound = i;
+    clearTimeout(hostAdvanceTimeout);
+    const remainingMs = Math.max(0, (round.startedAt + ROUND_SECONDS * 1000) - serverNow());
+    hostAdvanceTimeout = setTimeout(() => {
+      if (roomData?.status === "playing" && roomData.currentIndex === i) {
+        advanceRound();
+      }
+    }, remainingMs + 400);
+  }
+}
+
+function startTimerLoop() {
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    if (!roomData || roomData.status !== "playing") return;
+    const i = roomData.currentIndex || 0;
+    const r = roomData.rounds?.[i] || {};
+    if (!r.startedAt) {
+      $("timer").textContent = `00:${String(ROUND_SECONDS).padStart(2, "0")}`;
+      return;
+    }
+    const leftMs = (r.startedAt + ROUND_SECONDS * 1000) - serverNow();
+    const left = Math.max(0, Math.ceil(leftMs / 1000));
+    $("timer").textContent = `00:${String(left).padStart(2, "0")}`;
+    if (left === 0) {
+      $("sendBtn").disabled = true;
+      $("answer").disabled = true;
+      if (isHost) $("nextBtn").classList.remove("hidden");
+    }
+  }, 150);
+}
+
+function renderFinal() {
+  clearInterval(timerInterval);
+  clearTimeout(hostAdvanceTimeout);
+  const ps = playerList().sort((a, b) => b.score - a.score);
+  $("finalScores").innerHTML = ps.map((p, i) => `<div class="roundresult">${i === 0 ? "🥇" : "🥈"} <strong>${escapeHtml(p.name)}</strong> — ${p.score} puan</div>`).join("");
+}
+
+async function advanceRound() {
+  if (!isHost || !roomData || roomData.status !== "playing") return;
+  clearTimeout(hostAdvanceTimeout);
+  const questions = getActiveQuestions();
+  const next = (roomData.currentIndex || 0) + 1;
+  if (next >= questions.length) {
+    await roomRef.update({ status: "finished" });
+    return;
+  }
+  await roomRef.update({ currentIndex: next });
+  await roomRef.child("rounds/" + next).set({
+    winner: null,
+    second: null,
+    startedAt: firebase.database.ServerValue.TIMESTAMP
+  });
+}
+
+async function handleCreateRoom() {
+  $("createBtn").disabled = true;
+  msg("setupMsg", "Firebase bağlantısı kuruluyor…");
+  try {
+    await initFirebase();
+    msg("setupMsg", "Kelimeler hazırlanıyor ve oda açılıyor…");
+    const pool = await fetchWordPool();
+    const selectedQuestions = pickRandomQuestions(pool, QUESTIONS_PER_GAME);
+    const name = $("playerName").value.trim() || "Oyuncu 1";
+    const code = makeCode();
+    const ref = db.ref("rooms/" + code);
+    await withTimeout(ref.set({
+      hostUid: uid,
+      status: "waiting",
+      currentIndex: 0,
+      questions: selectedQuestions,
+      players: { [uid]: { name, joinedAt: firebase.database.ServerValue.TIMESTAMP } }
+    }), 10000, "Oda oluşturma");
+    enterRoom(code, true);
+  } catch (e) {
+    $("createBtn").disabled = false;
+    msg("setupMsg", "Hata: " + e.message + " (Firebase Auth > Anonymous açık ve Database kuralları yazmaya izinli olmalı.)", true);
+  }
+}
+
+async function handleJoinRoom() {
+  $("joinBtn").disabled = true;
+  msg("setupMsg", "Odaya bağlanılıyor…");
+  try {
+    await initFirebase();
+    const code = $("roomCode").value.trim().toUpperCase();
+    if (!code) {
+      $("joinBtn").disabled = false;
+      msg("setupMsg", "Katılmak için oda kodunu yaz.", true);
+      return;
+    }
+    const ref = db.ref("rooms/" + code);
+    const snap = await withTimeout(ref.once("value"), 10000, "Oda sorgulama");
+    const data = snap.val();
+    if (!data) {
+      $("joinBtn").disabled = false;
+      msg("setupMsg", "Bu kodla açık bir oda bulunamadı.", true);
+      return;
+    }
+    const players = data.players || {};
+    if (!players[uid] && Object.keys(players).length >= 2) {
+      $("joinBtn").disabled = false;
+      msg("setupMsg", "Bu oda zaten dolu.", true);
+      return;
+    }
+    const name = $("playerName").value.trim() || "Oyuncu 2";
+    await withTimeout(ref.child("players/" + uid).set({ name, joinedAt: firebase.database.ServerValue.TIMESTAMP }), 10000, "Odaya katılım");
+    enterRoom(code, false);
+  } catch (e) {
+    $("joinBtn").disabled = false;
+    msg("setupMsg", "Hata: " + e.message, true);
+  }
+}
+
+$("createBtn").addEventListener("click", handleCreateRoom);
+$("joinBtn").addEventListener("click", handleJoinRoom);
+
+$("startBtn").addEventListener("click", async () => {
+  try {
+    if (!isHost || Object.keys(currentPlayers()).length !== 2) return;
+    await roomRef.update({ status: "playing", currentIndex: 0 });
+    await roomRef.child("rounds/0").set({
+      winner: null,
+      second: null,
+      startedAt: firebase.database.ServerValue.TIMESTAMP
+    });
+  } catch (e) {
+    msg("lobbyMsg", "Başlatma hatası: " + e.message, true);
+  }
+});
+
+$("answerForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!roomData || roomData.status !== "playing") return;
+  const i = roomData.currentIndex;
+  const questions = getActiveQuestions();
+  const round = roomData.rounds?.[i] || {};
+
+  if (round.startedAt && serverNow() > round.startedAt + ROUND_SECONDS * 1000) {
+    $("feedback").textContent = "Süre doldu!";
+    $("feedback").className = "feedback bad";
+    return;
+  }
+
+  const rawVal = $("answer").value;
+  const answer = normalize(rawVal);
+  if (!answer) return;
+
+  const q = questions[i];
+  const isCorrect = q.answers.some(a => normalize(a) === answer);
+
+  if (!isCorrect) {
+    $("feedback").textContent = `"${rawVal.trim()}" kabul edilmedi. Tekrar dene!`;
+    $("feedback").className = "feedback bad";
+    $("answer").value = "";
+    $("answer").focus();
+    return;
+  }
+
+  const roundRef = roomRef.child("rounds/" + i);
+  const result = await roundRef.transaction(r => {
+    if (!r) return;
+    if (r.winner?.uid === uid || r.second?.uid === uid) return;
+    const entry = { uid, name: currentPlayers()[uid]?.name || "Oyuncu", at: serverNow() };
+    if (!r.winner) r.winner = entry;
+    else if (!r.second && r.winner.uid !== uid) r.second = entry;
+    return r;
+  });
+
+  if (result.committed) {
+    $("answer").disabled = true;
+    $("sendBtn").disabled = true;
+    $("feedback").textContent = "Doğru cevap! Puanın kaydedildi.";
+    $("feedback").className = "feedback good";
+  } else {
+    $("feedback").textContent = "Bu soru için puanlar kapandı veya zaten bildin.";
+    $("feedback").className = "feedback bad";
+  }
+});
+
+$("nextBtn").addEventListener("click", advanceRound);
+$("copyBtn").addEventListener("click", () => navigator.clipboard?.writeText(roomId).then(() => msg("lobbyMsg", "Oda kodu kopyalandı!")).catch(() => msg("lobbyMsg", "Oda kodu: " + roomId)));
+$("leaveBtn").addEventListener("click", () => location.reload());
+$("newGameBtn").addEventListener("click", () => location.reload());
+</script>
+</body>
+</html>
